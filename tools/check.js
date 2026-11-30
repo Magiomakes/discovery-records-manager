@@ -76,6 +76,8 @@ for (const p of places) {
   if (!p.why) warn(p.file, "Place has no `why`: say which interview or quote it rests on, or that it's a guess.");
   if (p.url && !/^https?:\/\//.test(p.url)) warn(p.file, "url should be a full http(s) address you actually opened, or empty");
 }
+/* an email address, or a phone number written the usual ways (+1 403 555 0100, 403-555-0100) */
+const CONTACT = /[\w.+-]+@[\w-]+\.[\w.-]+|\+\d[\d\s().-]{8,}\d|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/;
 for (const l of leads) {
   if (l._unreadable || !l.id) continue;
   if (!["Candidate","Accepted","Dismissed"].includes(l.status)) bad(l.file, `Bad status "${l.status}" (Candidate, Accepted or Dismissed)`);
@@ -86,7 +88,8 @@ for (const l of leads) {
   if (missing.length) bad(l.file, "evidenceIds cites quotes that don't exist: " + missing.join(", "));
   if (!ids.length) note(l.file, "Lead lists no quote behind it. Allowed, but `why` must say it's a guess; the app stamps it as one.");
   if (l.url && !/^https?:\/\//.test(l.url)) warn(l.file, "url should be a full http(s) address you actually opened, or empty");
-  if (l.name && !l.url) warn(l.file, "Lead has a name but no url. A name is only allowed when you saw it on a page you opened; otherwise give a role description.");
+  if (l.name && !l.url) warn(l.file, "Lead has a name but no url. A name is only allowed with the person's own public profile in url; otherwise give a role description.");
+  if (CONTACT.test([l.name, l.role, l.howFound, l.why, l.opener, l.verified, l.note].join("\n"))) bad(l.file, "Lead holds an email address or a phone number. Leave those out: the founder reaches this person through the profile.");
   if (l.customerId && !((compass.customers || []).some(c => c.id === l.customerId))) warn(l.file, `customerId ${l.customerId} isn't a segment in compass.json`);
   if (l.placeId && !byId(places, l.placeId)) warn(l.file, `placeId ${l.placeId} doesn't exist`);
 }
