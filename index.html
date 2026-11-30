@@ -1177,7 +1177,7 @@ A-04, that treasurers would switch to an app. Nobody has been asked about switch
 - "members stop trusting the numbers" (problem statement): nobody has described a member who did.
 
 ## Interviews to run first
-1. C-01, tests A-01: "Have you experienced sitting down to pay members back at month end / matching receipt photos from the group chat to e-transfers by hand?"
+1. C-01, tests A-01: "What does month end look like for you as treasurer? What's hard about that?"
 2. C-03, tests A-05: the same opener, to a finance officer who signs off club reimbursements.
 
 ## What would make this wrong
@@ -1290,7 +1290,21 @@ function migrate(S){
 function idealCustomer(){ return (S.compass.customers || []).find(c => c.ideal) || null; }
 function valuePropText(){ const v = S.compass.valueProp; return VP_PARTS.map(([k, lead]) => lead + " " + (v[k] || "[" + VP_PARTS.find(p => p[0] === k)[2].replace("Type your ", "").replace(" here", "") + "]")).join(" ") + "."; }
 function problemStatementText(){ const p = S.compass.problemStatement; return PS_PARTS.map(([k, lead]) => lead + " " + (p[k] || "[" + k + "]")).join(" ") + "."; }
-function firstQuestion(){ const p = S.compass.problemStatement; return `Have you experienced ${p.context || "[context]"} / ${p.complication || "[complication]"}?`; }
+/* How to open an interview (the method's rule of that name). The problem statement is the founder's hypothesis: its context
+   says what to ask about, its complication is what to listen for and never say. Nothing here is read to the interviewee as written. */
+const stripEnd = t => (t || "").trim().replace(/[.?!]+$/, "");
+const lowerFirst = t => /^[A-Z](?=[a-z ]|$)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
+function interviewGuide(){
+  const p = S.compass.problemStatement || {}, ctx = lowerFirst(stripEnd(p.context)), comp = lowerFirst(stripEnd(p.complication));
+  return {
+    intro: "Say who you are and what you're learning about.",
+    open: (ctx ? `Ask what it's like when ${ctx}.` : "Ask about the moment the problem shows up.") + " Start with a plain fact about their day, then: “What's hard about that?”",
+    then: "Then: “What did you do about it?” “Did that work?” “Who else should I talk to?”",
+    listen: comp ? `Listen for, never say: ${comp}.` : ""};
+}
+/* The default opener on a place or a lead. */
+function firstQuestion(){ return interviewGuide().open; }
+const guideText = () => { const g = interviewGuide(); return [g.intro, g.open, g.then, g.listen].filter(Boolean).join("\n"); };
 function blankAssumption(id){ return {id, seed:"", kind:"other", text:"", problemId:"", customerId:"", alternativeId:"", impact:"", confidence:"", pos:null, aiImpact:"", aiConfidence:"", aiEvidence:[], aiReason:"", aiAgainst:"", aiWouldChange:"", evidence:[], note:"", status:"Active", foundBy:"Founder"}; }
 
 /* Seed points from the canvas. Idempotent: each seed has a key; existing ones are kept. */
@@ -1645,8 +1659,8 @@ function problemSheet(){
   </div><div class="aside">
     <h4>The three parts</h4><p><b>Context:</b> the situation your customer is in when the problem shows up.<br><b>Complication:</b> what they end up doing, or what goes wrong.<br><b>Consequence:</b> why it matters to them.</p>
     <h4>Example from session</h4><p class="ex">${esc(PS_EXAMPLE)}</p>
-    <h4>Use it in discovery</h4><p>Your context and complication become your first question:</p>
-    <div class="use"><span class="ex">“${esc(firstQuestion())}”</span><button class="btn sm" data-act="copyText" data-text="${esc(firstQuestion())}">Copy</button></div>
+    <h4>In the interview</h4>${(g => `<ol class="guide"><li>${esc(g.intro)}</li><li>${esc(g.open)}</li><li>${esc(g.then)}</li></ol>${g.listen ? `<p><b>${esc(g.listen)}</b></p>` : ""}`)(interviewGuide())}
+    <button class="btn sm" data-act="copyText" data-text="${esc(guideText())}">Copy</button>
   </div></div>
   ${sheetFoot("03")}</div>
   ${stepNav("compass/value", "Back", "compass/map", "Next: assumptions map")}`;
