@@ -241,6 +241,8 @@ table.bets tr.click td{cursor:pointer} table.bets tr.click:hover td{background:n
 .aside{border-top:1px solid var(--ink);padding:12px 0 0;font-size:14px}
 .aside h4{font-size:12px;font-weight:var(--wb);letter-spacing:.02em;text-transform:uppercase;margin:0 0 6px}
 .aside p{margin:0 0 14px;line-height:1.5}
+.aside .guide{margin:0 0 8px;padding:0 0 0 18px;max-width:60ch;line-height:1.5}
+.aside .guide li{margin:0 0 8px;padding-left:6px}
 .aside .ex{font-family:var(--serif);font-weight:300;font-style:italic;font-size:17px}
 .aside .use{border-top:1px solid var(--hair);padding:8px 0;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px}
 .readback{font-family:var(--serif);font-weight:300;font-size:28px;line-height:1.25;margin:6px 0 22px;max-width:30ch;font-variation-settings:"opsz" 72}
@@ -1293,18 +1295,22 @@ function problemStatementText(){ const p = S.compass.problemStatement; return PS
 /* How to open an interview (the method's rule of that name). The problem statement is the founder's hypothesis: its context
    says what to ask about, its complication is what to listen for and never say. Nothing here is read to the interviewee as written. */
 const stripEnd = t => (t || "").trim().replace(/[.?!]+$/, "");
-const lowerFirst = t => /^[A-Z](?=[a-z ]|$)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
 function interviewGuide(){
-  const p = S.compass.problemStatement || {}, ctx = lowerFirst(stripEnd(p.context)), comp = lowerFirst(stripEnd(p.complication));
+  const p = S.compass.problemStatement || {}, ctx = stripEnd(p.context), comp = stripEnd(p.complication);
   return {
     intro: "Say who you are and what you're learning about.",
     open: (ctx ? `Ask what it's like when ${ctx}.` : "Ask about the moment the problem shows up.") + " Start with a plain fact about their day, then: “What's hard about that?”",
     then: "Then: “What did you do about it?” “Did that work?” “Who else should I talk to?”",
     listen: comp ? `Listen for, never say: ${comp}.` : ""};
 }
-/* The default opener on a place or a lead. */
-function firstQuestion(){ return interviewGuide().open; }
+/* The default opener on a place or a lead: one line, a plain question about their situation, built from the context. */
+function firstQuestion(){ const ctx = stripEnd((S.compass.problemStatement || {}).context); return (ctx ? `What does it look like when ${ctx}?` : "What does a normal week look like for you?") + " What's hard about that?"; }
 const guideText = () => { const g = interviewGuide(); return [g.intro, g.open, g.then, g.listen].filter(Boolean).join("\n"); };
+/* The guide as it sits beside the problem statement, on the sheet and on Start. */
+function guideBlock(){ const g = interviewGuide();
+  return `<h4>In the interview</h4><ol class="guide"><li>${esc(g.intro)}</li><li>${esc(g.open)}</li><li>${esc(g.then)}</li></ol>${g.listen ? `<p><b>${esc(g.listen)}</b></p>` : ""}<button class="btn sm" data-act="copyText" data-text="${esc(guideText())}">Copy</button>`; }
+/* A stored url becomes a link only when it is a web address; anything else is shown as text. */
+const httpUrl = u => /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "";
 function blankAssumption(id){ return {id, seed:"", kind:"other", text:"", problemId:"", customerId:"", alternativeId:"", impact:"", confidence:"", pos:null, aiImpact:"", aiConfidence:"", aiEvidence:[], aiReason:"", aiAgainst:"", aiWouldChange:"", evidence:[], note:"", status:"Active", foundBy:"Founder"}; }
 
 /* Seed points from the canvas. Idempotent: each seed has a key; existing ones are kept. */
@@ -1659,8 +1665,7 @@ function problemSheet(){
   </div><div class="aside">
     <h4>The three parts</h4><p><b>Context:</b> the situation your customer is in when the problem shows up.<br><b>Complication:</b> what they end up doing, or what goes wrong.<br><b>Consequence:</b> why it matters to them.</p>
     <h4>Example from session</h4><p class="ex">${esc(PS_EXAMPLE)}</p>
-    <h4>In the interview</h4>${(g => `<ol class="guide"><li>${esc(g.intro)}</li><li>${esc(g.open)}</li><li>${esc(g.then)}</li></ol>${g.listen ? `<p><b>${esc(g.listen)}</b></p>` : ""}`)(interviewGuide())}
-    <button class="btn sm" data-act="copyText" data-text="${esc(guideText())}">Copy</button>
+    ${guideBlock()}
   </div></div>
   ${sheetFoot("03")}</div>
   ${stepNav("compass/value", "Back", "compass/map", "Next: assumptions map")}`;
@@ -1862,7 +1867,7 @@ function leadCard(ld){
   const b = placeBasis(ld); const seg = byId(S.compass.customers || [], ld.customerId); const pl = byId(S.places, ld.placeId);
   const title = ld.name || ld.role || "Unnamed lead";
   return `<div class="tile">
-    <div class="spread"><div><b style="font-size:15px">${ld.url ? `<a href="${esc(ld.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(title)}</a>` : esc(title)}</b><div class="h">${ld.name && ld.role ? esc(ld.role) : ""}${seg ? (ld.name && ld.role ? " · " : "") + esc(seg.text) : ""}${pl ? ` · via <a href="#/insights/customers">${esc(pl.name)}</a>` : ""}</div></div>
+    <div class="spread"><div><b style="font-size:15px">${httpUrl(ld.url) ? `<a href="${esc(httpUrl(ld.url))}" target="_blank" rel="noopener" style="color:inherit">${esc(title)}</a>` : esc(title)}</b><div class="h">${ld.name && ld.role ? esc(ld.role) : ""}${seg ? (ld.name && ld.role ? " · " : "") + esc(seg.text) : ""}${pl ? ` · via <a href="#/insights/customers">${esc(pl.name)}</a>` : ""}</div></div>
       <div class="acts"><button class="btn icon no" title="Dismiss" data-act="leadDismiss" data-id="${esc(ld.id)}">✕</button><button class="btn icon yes" title="Accept into your leads list" data-act="leadAccept" data-id="${esc(ld.id)}">✓</button></div></div>
     ${ld.howFound ? `<p class="small" style="margin:8px 0 0">${esc(ld.howFound)}</p>` : ""}
     <div class="row small" style="margin-top:8px;gap:6px">${sourceChip(ld.foundBy)}${b.kind === "evidence" ? `<span class="chip ok">${esc(b.label)}</span>` : b.kind === "guess" ? `<span class="stamp" style="transform:none;font-size:10.5px">${esc(b.label)}</span>` : `<span class="chip ${b.kind === "missing" ? "bad" : "warn"}">${esc(b.label)}</span>`}${ld.verified ? `<span class="chip blue" title="${esc(ld.verified)}">Checked by AI</span>` : `<span class="chip gray">Not checked</span>`}</div>
@@ -1874,7 +1879,7 @@ function leadCard(ld){
 /* The same block on the Leads sheet and under Customers insights; `bare` leaves out the heading (the page writes its own). */
 function suggestedLeads(bare){
   const list = sortById((S.leads || []).filter(l => l.status === "Candidate"));
-  const ask = `<div class="box soft" style="margin-top:14px"><h3>Ask your AI</h3><p class="ins">Say <span class="kbd">Find leads</span>. It proposes people to talk to for your ideal segment and one other, each with where to find them and the interview or quote they resemble. A lead with no quote behind it is a guess. Names only when it actually saw them on a page it opened.</p><button class="btn sm" data-act="copyText" data-text="Find leads">Copy</button></div>`;
+  const ask = `<div class="box soft" style="margin-top:14px"><h3>Ask your AI</h3><p class="ins">Say <span class="kbd">Find leads</span>. It looks for specific people for your ideal segment and one other, each by their public profile, with the interview or quote they resemble. A lead with no quote behind it is a guess. Where it finds no one, it gives the search to run.</p><button class="btn sm" data-act="copyText" data-text="Find leads">Copy</button></div>`;
   if (!list.length) return (bare ? `<div class="empty" style="padding-bottom:8px">No leads suggested yet.</div>` : "") + ask;
   return `${bare ? "" : `<h2 style="margin-top:18px">Suggested by your AI</h2>`}<p class="ins">Accept a lead to add it to your <a href="#/compass/leads">Leads List</a>, or dismiss it. Your AI never edits the list itself.</p>
   <div class="boxes g2" style="margin-bottom:0">${list.map(leadCard).join("")}</div>${ask}`;
@@ -1905,7 +1910,7 @@ function startSheet(){
   ${section(2, "What they do today", "What do they do about it today?", alternativeLines(), "If they already have a way that's good enough, there's no room for you. The gap you name is an assumption.")}
   ${section(3, "What you'd build", "What would you build for each problem?", solutionLines(true), "One line each. The interviews test the problem, not the solution, but you need the solution written down to see what you're assuming.")}
   ${section(4, "Your value proposition", "Fill in the blanks. The parts come from above.", `<div class="stmt"><div>${statementBlanks("valueProp", VP_PARTS, valuePropText())}</div><div class="aside"><h4>From your answers above</h4>${valuePropUses() || `<p class="hint">Answer the first four questions and the parts appear here.</p>`}</div></div>`, "This is the claim you'll have to earn: why they'd switch from what they do today.")}
-  ${section(5, "Your problem statement", "Fill in the blanks: the situation, what goes wrong, why it matters.", `<div class="stmt"><div>${statementBlanks("problemStatement", PS_PARTS, problemStatementText())}</div><div class="aside"><h4>Use it in discovery</h4><p>Your context and complication become your first question:</p><div class="use"><span class="ex">“${esc(firstQuestion())}”</span><button class="btn sm" data-act="copyText" data-text="${esc(firstQuestion())}">Copy</button></div></div></div>`, "Your context and complication become your first interview question, so write them in the customer's words.")}
+  ${section(5, "Your problem statement", "Fill in the blanks: the situation, what goes wrong, why it matters.", `<div class="stmt"><div>${statementBlanks("problemStatement", PS_PARTS, problemStatementText())}</div><div class="aside">${guideBlock()}</div></div>`, "Your context is what you ask about in interviews, so write it in the customer's words.")}
   ${section(6, "Three people", "Three people you could talk to this week.", leadsTable(3), "Not everyone will say yes. Start with people who have the problem, not people who like you.")}
   <div class="row" style="margin-top:4px"><button class="btn pri" data-act="startSeed">Put these on the map</button><span class="small muted">${done} of 7 answered. You can come back for the rest.</span></div>
   <p class="hint" style="margin-top:10px">What happens next: each line above becomes a point on the Assumptions Map. Drag each point into the grid (up is catastrophic if wrong, left is likely wrong), then ask your AI to <span class="kbd">Diagnose my snapshot</span>: it rates every point, says what evidence that rests on, and names the two interviews to run first.</p>
@@ -2091,7 +2096,7 @@ function placeBasis(pl){
 function placeCard(pl){
   const b = placeBasis(pl); const seg = byId(S.compass.customers || [], pl.customerId);
   return `<div class="tile" style="${pl.status === "Rejected" ? "opacity:.6" : ""}">
-    <div class="spread"><div><b style="font-size:15px">${pl.url ? `<a href="${esc(pl.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(pl.name)}</a>` : esc(pl.name)}</b><div class="h">${esc(pl.kind || "")}${seg ? " · " + esc(seg.text) : pl.who ? " · " + esc(pl.who) : ""}</div></div>
+    <div class="spread"><div><b style="font-size:15px">${httpUrl(pl.url) ? `<a href="${esc(httpUrl(pl.url))}" target="_blank" rel="noopener" style="color:inherit">${esc(pl.name)}</a>` : esc(pl.name)}</b><div class="h">${esc(pl.kind || "")}${seg ? " · " + esc(seg.text) : pl.who ? " · " + esc(pl.who) : ""}</div></div>
       <div class="acts">${pl.status !== "Rejected" ? `<button class="btn icon no" title="Reject" data-act="setStatus" data-kind="places" data-id="${esc(pl.id)}" data-val="Rejected">✕</button>` : ""}${pl.status !== "Confirmed" ? `<button class="btn icon yes" title="Confirm: worth trying" data-act="setStatus" data-kind="places" data-id="${esc(pl.id)}" data-val="Confirmed">✓</button>` : ""}</div></div>
     ${pl.how ? `<p class="small" style="margin:8px 0 0">${esc(pl.how)}</p>` : ""}
     <div class="row small" style="margin-top:8px;gap:6px">${statusChip(pl.status)}${pl.status === "Candidate" ? sourceChip(pl.foundBy) : ""}${b.kind === "evidence" ? `<span class="chip ok">${esc(b.label)}</span>` : b.kind === "guess" ? `<span class="stamp" style="transform:none;font-size:10.5px">${esc(b.label)}</span>` : `<span class="chip ${b.kind === "missing" ? "bad" : "warn"}">${esc(b.label)}</span>`}${pl.verified ? `<span class="chip blue" title="${esc(pl.verified)}">Checked by AI</span>` : `<span class="chip gray">Not checked</span>`}</div>
@@ -2144,7 +2149,7 @@ function segmentTiles(){
 function competitorCard(cp){
   const b = placeBasis(cp); const seg = byId(S.compass.customers || [], cp.customerId); const pr = byId(S.problems, cp.problemId);
   return `<div class="tile">
-    <div class="spread" style="flex-wrap:nowrap"><div style="min-width:0"><div class="row" style="gap:6px;margin-bottom:4px"><span class="mono muted">${esc(cp.id)}</span><span class="cpkind">${cp.kind === "competitor" ? "Competitor" : "Alternative"}</span>${sourceChip(cp.foundBy)}</div><b style="font-size:15px">${cp.url ? `<a href="${esc(cp.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(cp.name || "unnamed")}</a>` : esc(cp.name || "unnamed")}</b>${cp.what ? `<div class="h">${esc(cp.what)}</div>` : ""}</div>
+    <div class="spread" style="flex-wrap:nowrap"><div style="min-width:0"><div class="row" style="gap:6px;margin-bottom:4px"><span class="mono muted">${esc(cp.id)}</span><span class="cpkind">${cp.kind === "competitor" ? "Competitor" : "Alternative"}</span>${sourceChip(cp.foundBy)}</div><b style="font-size:15px">${httpUrl(cp.url) ? `<a href="${esc(httpUrl(cp.url))}" target="_blank" rel="noopener" style="color:inherit">${esc(cp.name || "unnamed")}</a>` : esc(cp.name || "unnamed")}</b>${cp.what ? `<div class="h">${esc(cp.what)}</div>` : ""}</div>
       <div class="row" style="flex-wrap:nowrap;flex-shrink:0"><button class="btn sm" data-act="compDismiss" data-id="${esc(cp.id)}">Dismiss</button><button class="btn pri sm" data-act="compAccept" data-id="${esc(cp.id)}">Accept</button></div></div>
     ${cp.gap ? `<p class="small" style="margin:8px 0 0"><b>The gap it leaves:</b> ${esc(cp.gap)}</p>` : ""}
     <div class="row small" style="margin-top:8px;gap:6px">${b.kind === "evidence" ? `<span class="chip ok">${esc(b.label)}</span>` : b.kind === "guess" ? `<span class="stamp" style="transform:none;font-size:10.5px">${esc(b.label)}</span>` : `<span class="chip ${b.kind === "missing" ? "bad" : "warn"}">${esc(b.label)}</span>`}${cp.verified ? `<span class="chip blue" title="${esc(cp.verified)}">Checked</span>` : `<span class="chip gray">Not checked</span>`}${seg ? `<span class="chip gray">${esc(seg.text)}</span>` : ""}${pr ? `<span class="chip gray" title="${esc(pr.text)}">${esc(pr.id)}</span>` : ""}</div>
@@ -2576,7 +2581,7 @@ function aiCommands(iv){
     ["Diagnose my snapshot", "Its own impact and confidence for every point on the map with the quotes it relied on, the assumptions you missed, the statements no interview can test, and the two interviews to run first."],
     ["Poke holes", "For your three riskiest assumptions, the strongest case each is wrong from confirmed quotes only, the move you'd make if it is, and the one question that settles it; run it after every two interviews."],
     ["Find where to interview next", "Places to find more of the right people, each resting on a transcript or stamped a guess, with which places have already found real pain."],
-    ["Find leads", "People to talk to for your ideal segment and one other, each with where to find them and the interview they resemble, for you to accept or dismiss on the Leads List."],
+    ["Find leads", "Specific people for your ideal segment and one other, each by their public profile, with the interview they resemble, for you to accept or dismiss on the Leads List."],
     ["Scan for alternatives and competitors", "What people already use and products sold to solve it, each as a record with the page it opened and the date, for you to accept onto your canvas or dismiss under Alternatives and competition. Diagnose my snapshot runs the same scan."],
     [`Research segment ${(idealCustomer() || {}).id || "C-01"}`, "Who these people are, what they use, where they gather and what they call the problem, every claim linked to a page it opened; swap in the segment id."],
     ["Happy ears check", "Where you may be hearing what you want to hear: confirmed quotes that are only opinion, tiers the quotes don't justify, signal that rests on friends."],

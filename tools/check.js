@@ -76,8 +76,18 @@ for (const p of places) {
   if (!p.why) warn(p.file, "Place has no `why`: say which interview or quote it rests on, or that it's a guess.");
   if (p.url && !/^https?:\/\//.test(p.url)) warn(p.file, "url should be a full http(s) address you actually opened, or empty");
 }
-/* an email address, or a phone number written the usual ways (+1 403 555 0100, 403-555-0100) */
-const CONTACT = /[\w.+-]+@[\w-]+\.[\w.-]+|\+\d[\d\s().-]{8,}\d|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/;
+/* An email address or a phone number anywhere on a lead. A handle such as @name@mastodon.social is not an email (the name
+   follows an @), and digits inside a profile address or a date are not a phone number. A phone number is a run of 10 to 15
+   digits however it is spaced or bracketed ((403) 555-0100, 4035550100, 07700 900123), or 8 or more after a +. */
+const EMAIL = /(?<![\w.+@-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/i;
+function hasContact(l){
+  const url = String(l.url || "");
+  if (/^\s*(mailto|tel|sms):/i.test(url) || EMAIL.test(url)) return true;
+  const text = [l.name, l.role, l.howFound, l.why, l.opener, l.verified, l.note].map(v => String(v ?? "")).join("\n")
+    .replace(/https?:\/\/\S+/gi, " ").replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ");
+  if (EMAIL.test(text)) return true;
+  return (text.match(/\+?\(?\d[\d ().-]{6,}\d/g) || []).some(m => { const n = m.replace(/\D/g, "").length; return n <= 15 && (n >= 10 || (m[0] === "+" && n >= 8)); });
+}
 for (const l of leads) {
   if (l._unreadable || !l.id) continue;
   if (!["Candidate","Accepted","Dismissed"].includes(l.status)) bad(l.file, `Bad status "${l.status}" (Candidate, Accepted or Dismissed)`);
@@ -89,7 +99,7 @@ for (const l of leads) {
   if (!ids.length) note(l.file, "Lead lists no quote behind it. Allowed, but `why` must say it's a guess; the app stamps it as one.");
   if (l.url && !/^https?:\/\//.test(l.url)) warn(l.file, "url should be a full http(s) address you actually opened, or empty");
   if (l.name && !l.url) warn(l.file, "Lead has a name but no url. A name is only allowed with the person's own public profile in url; otherwise give a role description.");
-  if (CONTACT.test([l.name, l.role, l.howFound, l.why, l.opener, l.verified, l.note].join("\n"))) bad(l.file, "Lead holds an email address or a phone number. Leave those out: the founder reaches this person through the profile.");
+  if (hasContact(l)) bad(l.file, "Lead holds an email address or a phone number. Leave those out: the founder reaches this person through the profile.");
   if (l.customerId && !((compass.customers || []).some(c => c.id === l.customerId))) warn(l.file, `customerId ${l.customerId} isn't a segment in compass.json`);
   if (l.placeId && !byId(places, l.placeId)) warn(l.file, `placeId ${l.placeId} doesn't exist`);
 }
