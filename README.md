@@ -1,5 +1,7 @@
 # Discovery Records Manager (DRM)
 
+> **Retired, December 2026.** The Discovery Records Manager now lives at **[drm.obdavies.com](https://drm.obdavies.com)**. This template is archived and no longer updated, and the app links below no longer work.
+
 A free, private evidence log for customer discovery. Founders record what customers **actually said and did**, in their own words, then turn it into an evidence-backed Customer Persona (Level 1) and an MVP Scope (Level 2).
 
 **[Open the app](https://magiomakes.github.io/discovery-records-manager/)** · **[Try the demo](https://magiomakes.github.io/discovery-records-manager/?demo=1)** · **[Founder setup guide](SETUP.md)**
